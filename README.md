@@ -7,7 +7,7 @@ What does messy training data cost a vision-language-action (VLA) model? We took
 | Clean | **83.5%** (167/200) | 77.7 to 88.0 |
 | Corrupted | **47.0%** (94/200) | 40.2 to 53.9 |
 
-The gap is 36.5 points (two-proportion z = 7.67, p < 0.0001). Per-task results are in [`results/per_task.csv`](results/per_task.csv), and the full write-up is on the Voxel51 blog `[link added at publish]`.
+The gap is 36.5 points (two-proportion z = 7.67, p < 0.0001). Per-task results are in [`results/per_task.csv`](results/per_task.csv), and the full write-up is on the Voxel51 blog: [We Broke LIBERO on Purpose](https://voxel51.com/blog/smolvla-fine-tuning-libero-data-quality).
 
 ## The datasets
 
@@ -37,17 +37,24 @@ Requirements:
 - **GPU:** we trained on one 80 GB H100. Peak training memory was about 19 GB at batch 64, so smaller cards should work at a lower batch, but we only tested 80 GB.
 
 ```bash
+sudo apt-get install -y libegl1 libgl1 libgles2 libosmesa6 libglib2.0-0 ffmpeg git build-essential cmake
+export CMAKE_POLICY_VERSION_MINIMUM=3.5   # lets LIBERO's dependencies build with newer CMake
 pip install "lerobot[smolvla,libero]==0.6.1"
-export MUJOCO_GL=egl          # use osmesa if your machine has no EGL
+export MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa   # or egl if your machine has it
 echo n | python -c "import libero.libero"   # answers LIBERO's first-run prompt
 
 RENAME='{"observation.images.image": "observation.images.camera1", "observation.images.image2": "observation.images.camera2"}'
 
-# Train (run once per copy: libero_object_clean and libero_object_corrupted)
+# Train (run once per copy). Revisions:
+#   clean:     0e40d233246fe35ddab8105e12a1d0ba791a4b65 (what we trained on)
+#   corrupted: 86f80807480eed8859e62540fd29dff103101473 (fixed, 454 episodes)
+#              8484425cacd23526550994f340dba26665b08329 (what we trained on, 453 episodes)
 lerobot-train --policy.path=lerobot/smolvla_base \
   --rename_map="$RENAME" --policy.empty_cameras=1 \
-  --dataset.repo_id=kierisi/libero_object_clean --dataset.video_backend=torchcodec \
-  --batch_size=64 --steps=10000 --save_freq=10000 --seed=1000 \
+  --dataset.repo_id=kierisi/libero_object_clean \
+  --dataset.revision=0e40d233246fe35ddab8105e12a1d0ba791a4b65 \
+  --dataset.video_backend=torchcodec \
+  --batch_size=64 --steps=10000 --save_freq=10000 --log_freq=100 --seed=1000 \
   --policy.push_to_hub=false --wandb.enable=false --policy.device=cuda \
   --output_dir=outputs/train_clean
 

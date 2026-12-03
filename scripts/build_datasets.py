@@ -127,7 +127,7 @@ def main():
             image_writer_threads=8,
             # LeRobot appends each episode's video onto one growing file and re-muxes the whole file
             # every time, so cost grows with file size. Small files keep every append cheap.
-            # (Run 3 timed out at 4 h for this reason with the 500 MB default.)
+            # (Run 3 timed out at 4 h for this reason with the 200 MB default.)
             video_files_size_in_mb=10,
         )
 
